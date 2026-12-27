@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 颜色：跟随 AppCompat DayNight 自动适配 -->
+    <color name="primary">#1B6EF3</color>
+    <color name="primary_dark">#1557C0</color>
+    <color name="accent">#1B6EF3</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="background">#FFF5F6F8</color>
+    <color name="text_primary">#FF1A1C1E</color>
+    <color name="text_secondary">#FF6B7280</color>
+
+    <color name="status_pass">#FF12A150</color>
+    <color name="status_warn">#FFE68A00</color>
+    <color name="status_fail">#FFE5484D</color>
+    <color name="status_unknown">#FF8B8D98</color>
+
+    <color name="status_pass_bg">#1A12A150</color>
+    <color name="status_warn_bg">#1AE68A00</color>
+    <color name="status_fail_bg">#1AE5484D</color>
+    <color name="status_unknown_bg">#1A8B8D98</color>
+</resources>
