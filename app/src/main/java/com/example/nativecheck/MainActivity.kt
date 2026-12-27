@@ -105,7 +105,10 @@ class MainActivity : AppCompatActivity() {
         statusCaption.text = getString(R.string.home_scanning_caption)
 
         Thread {
-            val results = scanner.scan(this)
+            RuleStore.refreshIfNeeded(this)
+            val local = scanner.scan(this)
+            val remote = RuleStore.load(this)?.let { RuleEngine.evaluate(this, it) } ?: emptyList()
+            val results = local + remote
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 recycler.adapter = FindingAdapter(groupByCategory(results))
