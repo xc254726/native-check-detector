@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Native Check</string>
+    <string name="tap_to_scan">点击下方按钮开始检测</string>
+    <string name="scan">开始检测</string>
+    <string name="scanning">正在检测…</string>
+    <string name="summary_format">完成 %1$d 项 · 异常 %2$d · 关注 %3$d</string>
+</resources>
