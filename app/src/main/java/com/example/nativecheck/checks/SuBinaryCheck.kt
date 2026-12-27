@@ -24,6 +24,13 @@ class SuBinaryCheck : Check {
         "/data/local/xbin/su",
         "/data/local/bin/su",
         "/apex/com.android.virt/bin/su",
+        "/debug_ramdisk/su",
+        "/data/adb/ksu/bin/su",
+        "/data/adb/ap/bin/su",
+        "/data/adb/magisk/su",
+        "/system/bin/failsafe/su",
+        "/system/bin/su.real",
+        "/system/xbin/su.real",
     )
 
     override fun run(context: Context): Finding {

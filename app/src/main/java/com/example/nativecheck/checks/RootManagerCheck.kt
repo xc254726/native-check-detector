@@ -16,10 +16,13 @@ class RootManagerCheck : Check {
 
     private val knownPackages = listOf(
         "com.topjohnwu.magisk",          // Magisk
+        "com.topjohnwu.magisk.debug",
+        "io.github.vvb2060.magisk",      // Magisk (vvb2060 fork)
         "me.weishu.kernelsu",            // KernelSU 管理器（旧）
         "com.rifsxd.ksunext",            // KernelSU Next
         "me.bmax.apatch",                // APatch
         "com.sukisu.ultra",              // SukiSU
+        "io.github.a13e300.ksuwebui",    // KSU WebUI
     )
 
     override fun run(context: Context): Finding {

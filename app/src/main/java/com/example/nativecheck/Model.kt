@@ -1,5 +1,18 @@
 package com.example.nativecheck
 
+import com.example.nativecheck.checks.AdbSecureCheck
+import com.example.nativecheck.checks.BootStateCheck
+import com.example.nativecheck.checks.BootloaderStateCheck
+import com.example.nativecheck.checks.DebuggableCheck
+import com.example.nativecheck.checks.DeveloperOptionsCheck
+import com.example.nativecheck.checks.EmulatorCheck
+import com.example.nativecheck.checks.EmulatorPropsCheck
+import com.example.nativecheck.checks.RiskAppCheck
+import com.example.nativecheck.checks.RootManagerCheck
+import com.example.nativecheck.checks.SelinuxCheck
+import com.example.nativecheck.checks.SuBinaryCheck
+import com.example.nativecheck.checks.SuspiciousDirsCheck
+
 /** 单个检测项的判定结果。 */
 enum class Status { PASS, WARN, FAIL, UNKNOWN }
 
@@ -52,11 +65,18 @@ interface Check {
 /** 检测项注册表：新增检测项时在列表里追加即可。 */
 object CheckRegistry {
     val checks: List<Check> = listOf(
-        checks.RootManagerCheck(),
-        checks.SuBinaryCheck(),
-        checks.BootloaderStateCheck(),
-        checks.SelinuxCheck(),
-        checks.EmulatorCheck(),
+        RootManagerCheck(),
+        SuBinaryCheck(),
+        BootloaderStateCheck(),
+        SelinuxCheck(),
+        EmulatorCheck(),
+        DeveloperOptionsCheck(),
+        DebuggableCheck(),
+        AdbSecureCheck(),
+        BootStateCheck(),
+        RiskAppCheck(),
+        EmulatorPropsCheck(),
+        SuspiciousDirsCheck(),
     )
 }
 
