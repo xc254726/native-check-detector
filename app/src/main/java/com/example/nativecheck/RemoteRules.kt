@@ -32,7 +32,7 @@ data class RuleSet(val version: Int, val rules: List<RemoteRule>)
  * 规则只包含数据，不包含可执行代码；签名校验失败时丢弃。
  */
 object RuleStore {
-    private const val MANIFEST_URL = "https://xn--yetsa.top/native-check/manifest.json"
+    private const val MANIFEST_URL = "https://sbmh.my/native-check/manifest.json"
     private const val PREFS = "native_check_rules"
     private const val KEY_RULES = "rules"
     private const val KEY_SIG = "sig"
@@ -54,7 +54,7 @@ object RuleStore {
         return try {
             val manifest = get(MANIFEST_URL).toString(Charsets.UTF_8)
             val m = JSONObject(manifest)
-            val url = m.optString("url", "https://xn--yetsa.top/native-check/rules-v1.json")
+            val url = m.optString("url", "https://sbmh.my/native-check/rules-v1.json")
             val expectedSha = m.optString("sha256", "")
             val rulesBytes = get(url)
             if (expectedSha.isNotEmpty()) {

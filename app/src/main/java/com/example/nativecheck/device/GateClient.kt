@@ -5,7 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-private const val BASE = "https://xn--yetsa.top/native-check/api"
+private const val BASE = "https://sbmh.my/native-check/api"
 
 enum class GateStatus { NONE, PENDING, APPROVED, REJECTED, BANNED, OFFLINE }
 

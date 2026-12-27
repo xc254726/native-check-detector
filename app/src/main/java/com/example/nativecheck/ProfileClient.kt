@@ -13,7 +13,7 @@ import java.net.URL
 enum class DeviceProfile { NORMAL, WHITE, BLACK }
 
 object ProfileClient {
-    private const val PROFILE_URL = "https://xn--yetsa.top/native-check/api/profile"
+    private const val PROFILE_URL = "https://sbmh.my/native-check/api/profile"
 
     private fun deviceId(context: Context): String {
         // 不需要任何敏感权限；ANDROID_ID 在同一设备/同一签名下稳定
