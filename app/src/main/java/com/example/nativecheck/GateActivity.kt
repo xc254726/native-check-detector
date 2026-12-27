@@ -9,7 +9,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.example.nativecheck.device.BioAuth
 import com.example.nativecheck.device.DeviceId
 import com.example.nativecheck.device.GateClient
 import com.example.nativecheck.device.GateResult
@@ -18,8 +17,8 @@ import com.example.nativecheck.device.GateStatus
 /**
  * 验证端（黑金样式）：
  * 1. 展示 32 位设备 ID 与机型
- * 2. 指纹确认后提交申请
- * 3. 后台同意后，指纹确认进入检测主页
+ * 2. 提交设备与机型申请
+ * 3. 后台同意后进入检测主页
  */
 class GateActivity : AppCompatActivity() {
 
@@ -121,7 +120,7 @@ class GateActivity : AppCompatActivity() {
         )
 
         val tip = TextView(this).apply {
-            text = "首次使用需通过系统指纹确认后提交申请，后台同意后方可进入检测。"
+            text = "首次使用点击按钮提交申请，后台同意后方可进入检测。"
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(ContextCompat.getColor(this@GateActivity, R.color.text_faint))
@@ -163,9 +162,9 @@ class GateActivity : AppCompatActivity() {
             GateStatus.APPROVED -> {
                 status.text = "验证已通过"
                 status.setTextColor(ContextCompat.getColor(this, R.color.status_pass))
-                detail.text = "机型：$model\n指纹确认后进入检测"
-                action.text = "指纹进入检测"
-                action.setOnClickListener { enterWithBio() }
+                detail.text = "机型：$model\n点击按钮进入检测"
+                action.text = "进入检测"
+                action.setOnClickListener { enter() }
             }
             GateStatus.PENDING -> {
                 status.text = "等待后台同意"
@@ -177,9 +176,9 @@ class GateActivity : AppCompatActivity() {
             GateStatus.NONE -> {
                 status.text = "未验证设备"
                 status.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
-                detail.text = "机型：$model\n需要指纹确认后提交申请"
-                action.text = "指纹提交申请"
-                action.setOnClickListener { applyWithBio() }
+                detail.text = "机型：$model\n点击按钮提交申请"
+                action.text = "提交申请"
+                action.setOnClickListener { submitApply() }
             }
             GateStatus.REJECTED -> {
                 status.text = "申请被拒绝"
@@ -206,33 +205,21 @@ class GateActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyWithBio() {
-        if (!BioAuth.available(this)) {
-            detail.text = "此设备未设置强生物识别（指纹/面容），无法提交申请。"
-            return
-        }
-        BioAuth.confirm(this, "确认提交验证申请", DeviceId.model(),
-            onSuccess = {
-                Thread {
-                    GateClient.request(deviceId, DeviceId.model(), DeviceId.info().toString())
-                    val r = GateClient.hello(deviceId)
-                    runOnUiThread { applyResult(r) }
-                }.start()
-            },
-            onFail = { msg -> detail.text = msg })
+    private fun submitApply() {
+        busy = true
+        action.isEnabled = false
+        action.alpha = 0.6f
+        action.text = "提交中…"
+        Thread {
+            GateClient.request(deviceId, DeviceId.model(), DeviceId.info().toString())
+            val r = GateClient.hello(deviceId)
+            runOnUiThread { applyResult(r) }
+        }.start()
     }
 
-    private fun enterWithBio() {
-        if (!BioAuth.available(this)) {
-            detail.text = "此设备未设置强生物识别（指纹/面容），无法进入。"
-            return
-        }
-        BioAuth.confirm(this, "验证身份进入检测", DeviceId.model(),
-            onSuccess = {
-                startActivity(Intent(this, MainActivity::class.java))
-                finish()
-            },
-            onFail = { msg -> detail.text = msg })
+    private fun enter() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 
     private fun dp(value: Int): Int =
