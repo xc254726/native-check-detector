@@ -14,6 +14,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.nativecheck.device.DeviceId
+import com.example.nativecheck.device.GateClient
 
 /**
  * 黑金主界面（与导航站一致）：
@@ -159,6 +161,12 @@ class MainActivity : AppCompatActivity() {
                     else -> ""
                 }
                 statusCaption.text = getString(R.string.summary_format, results.size, fails, warns) + tag
+                GateClient.reportHistory(
+                    DeviceId.get(this), DeviceId.model(),
+                    profile.name.lowercase(),
+                    if (fails > 0) "异常" else if (warns > 0) "关注" else "正常",
+                    "共 ${results.size} 项 · 异常 $fails · 关注 $warns$tag",
+                )
                 scanButton.isEnabled = true
                 scanButton.alpha = 1f
                 scanButton.text = getString(R.string.rescan)
