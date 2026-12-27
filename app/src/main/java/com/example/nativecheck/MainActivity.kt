@@ -135,11 +135,17 @@ class MainActivity : AppCompatActivity() {
             val local = scanner.scan(this)
             val remote = RuleStore.load(this)?.let { RuleEngine.evaluate(this, it) } ?: emptyList()
             val results = local + remote
+            val fails = results.count { it.status == Status.FAIL }
+            val warns = results.count { it.status == Status.WARN }
+            val verdict = if (fails > 0) "异常" else if (warns > 0) "关注" else "正常"
+            val note = "共 ${results.size} 项 · 异常 $fails · 关注 $warns"
+            // 网络上报必须在后台线程执行，否则会被 Android 阻止
+            GateClient.reportHistory(
+                DeviceId.get(this), DeviceId.model(), verdict, note,
+            )
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 recycler.adapter = FindingAdapter(groupByCategory(results))
-                val fails = results.count { it.status == Status.FAIL }
-                val warns = results.count { it.status == Status.WARN }
                 when {
                     fails > 0 -> {
                         statusText.text = getString(R.string.home_bad)
@@ -155,11 +161,6 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 statusCaption.text = getString(R.string.summary_format, results.size, fails, warns)
-                GateClient.reportHistory(
-                    DeviceId.get(this), DeviceId.model(),
-                    if (fails > 0) "异常" else if (warns > 0) "关注" else "正常",
-                    "共 ${results.size} 项 · 异常 $fails · 关注 $warns",
-                )
                 scanButton.isEnabled = true
                 scanButton.alpha = 1f
                 scanButton.text = getString(R.string.rescan)
