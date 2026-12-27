@@ -187,13 +187,6 @@ class GateActivity : AppCompatActivity() {
                 action.text = "刷新状态"
                 action.setOnClickListener { refresh() }
             }
-            GateStatus.BANNED -> {
-                status.text = "已列入黑名单"
-                status.setTextColor(ContextCompat.getColor(this, R.color.status_fail))
-                detail.text = "进入后检测项将全部报红。\n机型：$model"
-                action.text = "进入检测"
-                action.setOnClickListener { enter() }
-            }
             GateStatus.OFFLINE -> {
                 status.text = "无法连接验证服务"
                 status.setTextColor(ContextCompat.getColor(this, R.color.status_fail))

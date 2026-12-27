@@ -7,9 +7,9 @@ import java.net.URLEncoder
 
 private const val BASE = "https://sbmh.my/native-check/api"
 
-enum class GateStatus { NONE, PENDING, APPROVED, REJECTED, BANNED, OFFLINE }
+enum class GateStatus { NONE, PENDING, APPROVED, REJECTED, OFFLINE }
 
-data class GateResult(val status: GateStatus, val profile: String, val device: String)
+data class GateResult(val status: GateStatus, val device: String)
 
 object GateClient {
     fun hello(device: String): GateResult {
@@ -23,9 +23,9 @@ object GateClient {
             val body = conn.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
             conn.disconnect()
             val o = JSONObject(body)
-            GateResult(parseStatus(o.optString("status")), o.optString("profile", "normal"), device)
+            GateResult(parseStatus(o.optString("status")), device)
         } catch (_: Throwable) {
-            GateResult(GateStatus.OFFLINE, "normal", device)
+            GateResult(GateStatus.OFFLINE, device)
         }
     }
 
@@ -42,13 +42,12 @@ object GateClient {
     fun reportHistory(
         device: String,
         model: String,
-        profile: String,
         result: String,
         note: String,
     ) {
         try {
             val body = JSONObject().apply {
-                put("device", device); put("model", model); put("profile", profile)
+                put("device", device); put("model", model)
                 put("result", result); put("note", note)
             }.toString()
             post("$BASE/history", body, device)
@@ -73,7 +72,6 @@ object GateClient {
         "approved" -> GateStatus.APPROVED
         "pending" -> GateStatus.PENDING
         "rejected" -> GateStatus.REJECTED
-        "banned" -> GateStatus.BANNED
         else -> GateStatus.NONE
     }
 }
