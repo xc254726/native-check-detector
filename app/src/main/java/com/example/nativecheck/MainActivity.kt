@@ -1,6 +1,7 @@
 package com.example.nativecheck
 
 import android.content.Context
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
@@ -15,8 +16,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /**
- * 主界面：顶部状态卡 + 全宽检测按钮 + 按分类分组的彩色结果卡片。
- * 全部代码构建，无 XML 布局文件。
+ * 黑金主界面（与导航站一致）：
+ * 顶部金色标题 / 状态卡 / 渐变检测按钮 / 按分类分组的结果卡片。
  */
 class MainActivity : AppCompatActivity() {
 
@@ -31,66 +32,88 @@ class MainActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(24))
+            setPadding(dp(16), dp(20), dp(16), dp(28))
         }
 
-        // ===== 顶部状态卡 =====
+        // 顶部品牌区
+        val brand = TextView(this).apply {
+            text = "NATIVE CHECK"
+            textSize = 13f
+            letterSpacing = 0.22f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.primary))
+            gravity = Gravity.CENTER
+        }
+        root.addView(brand)
+
+        val divider = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(this@MainActivity, R.color.line_2))
+                cornerRadius = dp(2).toFloat()
+            }
+        }
+        root.addView(divider,
+            LinearLayout.LayoutParams(dp(48), dp(2)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(10); bottomMargin = dp(18)
+            }
+        )
+
+        // 状态卡
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_card)
-            setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_hero)
+            setPadding(dp(20), dp(22), dp(20), dp(22))
         }
         statusText = TextView(this).apply {
             text = getString(R.string.home_idle)
-            textSize = 22f
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            textSize = 24f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.primary))
+            gravity = Gravity.CENTER
         }
         statusCaption = TextView(this).apply {
             text = getString(R.string.home_idle_caption)
             textSize = 13f
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-            setPadding(0, dp(6), 0, 0)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
         }
         hero.addView(statusText)
         hero.addView(statusCaption)
-        root.addView(
-            hero,
+        root.addView(hero,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { bottomMargin = dp(16) }
+                .apply { bottomMargin = dp(18) }
         )
 
-        // ===== 检测按钮 =====
+        // 渐变按钮
         scanButton = TextView(this).apply {
             text = getString(R.string.scan)
             textSize = 16f
             gravity = Gravity.CENTER
-            setTextColor(0xFFFFFFFF.toInt())
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_gold))
             background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_button)
             setPadding(0, dp(14), 0, dp(14))
             isClickable = true
             isFocusable = true
             setOnClickListener { runScan() }
         }
-        root.addView(
-            scanButton,
+        root.addView(scanButton,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { bottomMargin = dp(16) }
+                .apply { bottomMargin = dp(18) }
         )
 
-        // ===== 结果列表 =====
         recycler = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = FindingAdapter(emptyList())
             clipToPadding = false
             setPadding(0, 0, 0, dp(16))
         }
-        root.addView(
-            recycler,
+        root.addView(recycler,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        // 内容不满屏也能正常滚动
         setContentView(androidx.core.widget.NestedScrollView(this).apply {
             isFillViewport = true
             addView(root)
@@ -102,29 +125,40 @@ class MainActivity : AppCompatActivity() {
         scanButton.alpha = 0.6f
         scanButton.text = getString(R.string.scanning)
         statusText.text = getString(R.string.home_scanning)
+        statusText.setTextColor(ContextCompat.getColor(this, R.color.primary))
         statusCaption.text = getString(R.string.home_scanning_caption)
 
         Thread {
+            val profile = ProfileClient.fetch(this)
             RuleStore.refreshIfNeeded(this)
             val local = scanner.scan(this)
             val remote = RuleStore.load(this)?.let { RuleEngine.evaluate(this, it) } ?: emptyList()
-            val results = local + remote
+            val results = (local + remote).applyProfile(profile)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 recycler.adapter = FindingAdapter(groupByCategory(results))
                 val fails = results.count { it.status == Status.FAIL }
                 val warns = results.count { it.status == Status.WARN }
-                if (fails > 0) {
-                    statusText.text = getString(R.string.home_bad)
-                    statusText.setTextColor(ContextCompat.getColor(this, R.color.status_fail))
-                } else if (warns > 0) {
-                    statusText.text = getString(R.string.home_warn)
-                    statusText.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
-                } else {
-                    statusText.text = getString(R.string.home_good)
-                    statusText.setTextColor(ContextCompat.getColor(this, R.color.status_pass))
+                when {
+                    fails > 0 -> {
+                        statusText.text = getString(R.string.home_bad)
+                        statusText.setTextColor(ContextCompat.getColor(this, R.color.status_fail))
+                    }
+                    warns > 0 -> {
+                        statusText.text = getString(R.string.home_warn)
+                        statusText.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
+                    }
+                    else -> {
+                        statusText.text = getString(R.string.home_good)
+                        statusText.setTextColor(ContextCompat.getColor(this, R.color.status_pass))
+                    }
                 }
-                statusCaption.text = getString(R.string.summary_format, results.size, fails, warns)
+                val tag = when (profile) {
+                    DeviceProfile.WHITE -> " · 白名单"
+                    DeviceProfile.BLACK -> " · 黑名单"
+                    else -> ""
+                }
+                statusCaption.text = getString(R.string.summary_format, results.size, fails, warns) + tag
                 scanButton.isEnabled = true
                 scanButton.alpha = 1f
                 scanButton.text = getString(R.string.rescan)
@@ -132,7 +166,6 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    /** 按分类分组，并保持首次出现的顺序。 */
     private fun groupByCategory(items: List<Finding>): List<ListItem> {
         val groups = linkedMapOf<String, MutableList<Finding>>()
         items.forEach { groups.getOrPut(it.category) { mutableListOf() }.add(it) }
@@ -147,13 +180,11 @@ class MainActivity : AppCompatActivity() {
     private fun dp(value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 
-    // ===== 列表项模型 =====
     sealed class ListItem {
         data class Header(val title: String) : ListItem()
         data class Row(val finding: Finding) : ListItem()
     }
 
-    /** 结果列表适配器：分类标题 + 彩色状态卡片。 */
     class FindingAdapter(private val items: List<ListItem>) :
         RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -176,11 +207,12 @@ class MainActivity : AppCompatActivity() {
             )
             return if (viewType == TYPE_HEADER) {
                 val tv = TextView(ctx).apply {
-                    textSize = 13f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                    textSize = 12f
+                    letterSpacing = 0.12f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(ContextCompat.getColor(ctx, R.color.primary))
                 }
-                lp.setMargins(0, dp(ctx, 12), 0, dp(ctx, 8))
+                lp.setMargins(0, dp(ctx, 14), 0, dp(ctx, 8))
                 tv.layoutParams = lp
                 HeaderHolder(tv)
             } else {
@@ -205,7 +237,7 @@ class MainActivity : AppCompatActivity() {
             val badge = TextView(ctx).apply {
                 id = R.id.badge
                 textSize = 11f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTypeface(null, Typeface.BOLD)
                 gravity = Gravity.CENTER
                 setPadding(dp(ctx, 8), dp(ctx, 4), dp(ctx, 8), dp(ctx, 4))
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_badge)
@@ -218,6 +250,7 @@ class MainActivity : AppCompatActivity() {
             val title = TextView(ctx).apply {
                 id = R.id.row_title
                 textSize = 15f
+                setTypeface(null, Typeface.BOLD)
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
             }
             val evidence = TextView(ctx).apply {
@@ -248,23 +281,19 @@ class MainActivity : AppCompatActivity() {
                 val badge = view.findViewById<TextView>(R.id.badge)
                 val title = view.findViewById<TextView>(R.id.row_title)
                 val evidence = view.findViewById<TextView>(R.id.row_evidence)
-
                 val (res, bgRes, label) = when (f.status) {
                     Status.PASS -> Triple(R.color.status_pass, R.color.status_pass_bg, "通过")
                     Status.WARN -> Triple(R.color.status_warn, R.color.status_warn_bg, "关注")
                     Status.FAIL -> Triple(R.color.status_fail, R.color.status_fail_bg, "异常")
                     Status.UNKNOWN -> Triple(R.color.status_unknown, R.color.status_unknown_bg, "未知")
                 }
-                val color = ContextCompat.getColor(ctx, res)
                 badge.text = label
-                badge.setTextColor(color)
+                badge.setTextColor(ContextCompat.getColor(ctx, res))
                 badge.background?.mutate()?.let { d ->
                     if (d is GradientDrawable) d.setColor(ContextCompat.getColor(ctx, bgRes))
                 }
                 title.text = f.title
-                evidence.text = buildString {
-                    append(f.id).append(" · ").append(f.evidence)
-                }
+                evidence.text = "${f.id} · ${f.evidence}"
                 evidence.visibility = if (f.evidence.isBlank()) View.GONE else View.VISIBLE
             }
 
