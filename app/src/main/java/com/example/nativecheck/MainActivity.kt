@@ -103,6 +103,25 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(scanButton,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = dp(10) }
+        )
+
+        // 无线调试配对入口
+        val pairButton = TextView(this).apply {
+            text = "无线调试配对"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.primary))
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_card)
+            setPadding(0, dp(13), 0, dp(13))
+            isClickable = true
+            setOnClickListener {
+                startActivity(android.content.Intent(this@MainActivity, PairingActivity::class.java))
+            }
+        }
+        root.addView(pairButton,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = dp(18) }
         )
 
