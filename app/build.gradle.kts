@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.nativecheck"
         minSdk = 28
         targetSdk = 34
-        versionCode = 10
-        versionName = "0.10.0"
+        versionCode = 11
+        versionName = "0.11.0"
     }
 
     buildTypes {

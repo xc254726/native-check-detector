@@ -1,23 +1,44 @@
 package com.example.nativecheck
 
-import com.example.nativecheck.checks.AdbSecureCheck
-import com.example.nativecheck.checks.BootStateCheck
-import com.example.nativecheck.checks.BootloaderStateCheck
-import com.example.nativecheck.checks.DebuggableCheck
-import com.example.nativecheck.checks.DeveloperOptionsCheck
-import com.example.nativecheck.checks.EmulatorCheck
-import com.example.nativecheck.checks.EmulatorPropsCheck
-import com.example.nativecheck.checks.RiskAppCheck
-import com.example.nativecheck.checks.RootManagerCheck
-import com.example.nativecheck.checks.SelinuxCheck
+import com.example.nativecheck.checks.MagiskFilesCheck
+import com.example.nativecheck.checks.MagiskDirsCheck
+import com.example.nativecheck.checks.MagiskPackagesCheck
+import com.example.nativecheck.checks.MagiskSuBinaryCheck
+import com.example.nativecheck.checks.MagiskUnixSocketCheck
+import com.example.nativecheck.checks.MagiskMountCheck
+import com.example.nativecheck.checks.MagiskPropsCheck
+import com.example.nativecheck.checks.ZygiskLibraryCheck
+import com.example.nativecheck.checks.MagiskProcessCheck
+import com.example.nativecheck.checks.MagiskDevFilesCheck
+import com.example.nativecheck.checks.MagiskSelinuxContextCheck
+import com.example.nativecheck.checks.MagiskApexOverlayCheck
+import com.example.nativecheck.checks.MagiskTimingCheck
+import com.example.nativecheck.checks.ZygiskSmapsCheck
+import com.example.nativecheck.checks.KernelSuFilesCheck
+import com.example.nativecheck.checks.KernelSuPackagesCheck
+import com.example.nativecheck.checks.KernelSuProcessCheck
+import com.example.nativecheck.checks.KernelSuPropsCheck
+import com.example.nativecheck.checks.KernelSuMountCheck
+import com.example.nativecheck.checks.KernelSuLoopDeviceCheck
+import com.example.nativecheck.checks.XposedPackagesCheck
+import com.example.nativecheck.checks.XposedFilesCheck
+import com.example.nativecheck.checks.LsposedFilesCheck
+import com.example.nativecheck.checks.XposedPropsCheck
+import com.example.nativecheck.checks.XposedMapsCheck
+import com.example.nativecheck.checks.XposedStackCheck
+import com.example.nativecheck.checks.VirtualFrameworkCheck
+import com.example.nativecheck.checks.LsposedSocketCheck
+import com.example.nativecheck.checks.LsposedDexCheck
+import com.example.nativecheck.checks.LsposedConfigCheck
+import com.example.nativecheck.checks.HookedMethodCheck
+import com.example.nativecheck.checks.ZygiskEnvCheck
+import com.example.nativecheck.checks.LsposedProcessCheck
+import com.example.nativecheck.checks.NativeLsposedCheck
+import com.example.nativecheck.checks.ApatchCheck
 import com.example.nativecheck.checks.SuBinaryCheck
-import com.example.nativecheck.checks.SuspiciousDirsCheck
-import com.example.nativecheck.checks.ScriptLogCheck
-import com.example.nativecheck.checks.ScriptModifiedCheck
-import com.example.nativecheck.checks.ScriptMarkerCheck
-import com.example.nativecheck.checks.ScriptHistoryCheck
-import com.example.nativecheck.checks.ShizukuPermissionCheck
-import com.example.nativecheck.checks.ShizukuDeepCheck
+import com.example.nativecheck.checks.RootManagerPackagesCheck
+import com.example.nativecheck.checks.TestKeysCheck
+import com.example.nativecheck.checks.BusyboxCheck
 
 /** 单个检测项的判定结果。 */
 enum class Status { PASS, WARN, FAIL, UNKNOWN }
@@ -71,24 +92,45 @@ interface Check {
 /** 检测项注册表：新增检测项时在列表里追加即可。 */
 object CheckRegistry {
     val checks: List<Check> = listOf(
-        RootManagerCheck(),
+        MagiskFilesCheck(),
+        MagiskDirsCheck(),
+        MagiskPackagesCheck(),
+        MagiskSuBinaryCheck(),
+        MagiskUnixSocketCheck(),
+        MagiskMountCheck(),
+        MagiskPropsCheck(),
+        ZygiskLibraryCheck(),
+        MagiskProcessCheck(),
+        MagiskDevFilesCheck(),
+        MagiskSelinuxContextCheck(),
+        MagiskApexOverlayCheck(),
+        MagiskTimingCheck(),
+        ZygiskSmapsCheck(),
+        KernelSuFilesCheck(),
+        KernelSuPackagesCheck(),
+        KernelSuProcessCheck(),
+        KernelSuPropsCheck(),
+        KernelSuMountCheck(),
+        KernelSuLoopDeviceCheck(),
+        XposedPackagesCheck(),
+        XposedFilesCheck(),
+        LsposedFilesCheck(),
+        XposedPropsCheck(),
+        XposedMapsCheck(),
+        XposedStackCheck(),
+        VirtualFrameworkCheck(),
+        LsposedSocketCheck(),
+        LsposedDexCheck(),
+        LsposedConfigCheck(),
+        HookedMethodCheck(),
+        ZygiskEnvCheck(),
+        LsposedProcessCheck(),
+        NativeLsposedCheck(),
+        ApatchCheck(),
         SuBinaryCheck(),
-        BootloaderStateCheck(),
-        SelinuxCheck(),
-        EmulatorCheck(),
-        DeveloperOptionsCheck(),
-        DebuggableCheck(),
-        AdbSecureCheck(),
-        BootStateCheck(),
-        RiskAppCheck(),
-        EmulatorPropsCheck(),
-        SuspiciousDirsCheck(),
-        ScriptLogCheck(),
-        ScriptModifiedCheck(),
-        ScriptMarkerCheck(),
-        ScriptHistoryCheck(),
-        ShizukuPermissionCheck(),
-        ShizukuDeepCheck(),
+        RootManagerPackagesCheck(),
+        TestKeysCheck(),
+        BusyboxCheck()
     )
 }
 
