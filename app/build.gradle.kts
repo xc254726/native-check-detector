@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.nativecheck"
         minSdk = 28
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.12.0"
+        versionCode = 13
+        versionName = "0.13.0"
     }
 
     buildTypes {
@@ -39,7 +39,4 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.3")
-    implementation(files("libs/spake2-java.jar"))
-    implementation("cafe.cryptography:ed25519-elisabeth:0.1.0")
-    implementation("cafe.cryptography:curve25519-elisabeth:0.1.0")
 }

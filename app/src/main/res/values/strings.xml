@@ -17,5 +17,5 @@
     <string name="rescan">重新检测</string>
 
     <!-- 汇总 -->
-    <string name="summary_format">共检测 %1$d 项 · 危险 %2$d · 可疑 %3$d</string>
+    <string name="summary_format">共检测 %1$d 项 · 危险 %2$d</string>
 </resources>

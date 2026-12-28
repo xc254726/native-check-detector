@@ -103,25 +103,6 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(scanButton,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { bottomMargin = dp(10) }
-        )
-
-        // 无线调试配对入口
-        val pairButton = TextView(this).apply {
-            text = "无线调试配对"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.primary))
-            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_card)
-            setPadding(0, dp(13), 0, dp(13))
-            isClickable = true
-            setOnClickListener {
-                startActivity(android.content.Intent(this@MainActivity, PairingActivity::class.java))
-            }
-        }
-        root.addView(pairButton,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = dp(18) }
         )
 
@@ -156,8 +137,8 @@ class MainActivity : AppCompatActivity() {
             val results = local + remote
             val fails = results.count { it.status == Status.FAIL }
             val warns = results.count { it.status == Status.WARN }
-            val verdict = if (fails > 0) "危险" else if (warns > 0) "可疑" else "完美"
-            val note = "共 ${results.size} 项 · 危险 $fails · 可疑 $warns"
+            val verdict = if (fails > 0 || warns > 0) "危险" else "完美"
+            val note = "共 ${results.size} 项 · 危险 ${fails + warns}"
             // 网络上报必须在后台线程执行，否则会被 Android 阻止
             GateClient.reportHistory(
                 DeviceId.get(this), DeviceId.model(), verdict, note,
@@ -165,21 +146,14 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 recycler.adapter = FindingAdapter(groupByCategory(results))
-                when {
-                    fails > 0 -> {
-                        statusText.text = getString(R.string.home_bad)
-                        statusText.setTextColor(ContextCompat.getColor(this, R.color.status_fail))
-                    }
-                    warns > 0 -> {
-                        statusText.text = getString(R.string.home_warn)
-                        statusText.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
-                    }
-                    else -> {
-                        statusText.text = getString(R.string.home_good)
-                        statusText.setTextColor(ContextCompat.getColor(this, R.color.status_pass))
-                    }
+                if (fails > 0 || warns > 0) {
+                    statusText.text = getString(R.string.home_bad)
+                    statusText.setTextColor(ContextCompat.getColor(this, R.color.status_fail))
+                } else {
+                    statusText.text = getString(R.string.home_good)
+                    statusText.setTextColor(ContextCompat.getColor(this, R.color.status_pass))
                 }
-                statusCaption.text = getString(R.string.summary_format, results.size, fails, warns)
+                statusCaption.text = getString(R.string.summary_format, results.size, fails + warns, 0)
                 scanButton.isEnabled = true
                 scanButton.alpha = 1f
                 scanButton.text = getString(R.string.rescan)
@@ -304,7 +278,7 @@ class MainActivity : AppCompatActivity() {
                 val evidence = view.findViewById<TextView>(R.id.row_evidence)
                 val (res, bgRes, label) = when (f.status) {
                     Status.PASS -> Triple(R.color.status_pass, R.color.status_pass_bg, "完美")
-                    Status.WARN -> Triple(R.color.status_warn, R.color.status_warn_bg, "可疑")
+                    Status.WARN -> Triple(R.color.status_fail, R.color.status_fail_bg, "危险")
                     Status.FAIL -> Triple(R.color.status_fail, R.color.status_fail_bg, "危险")
                     Status.UNKNOWN -> Triple(R.color.status_unknown, R.color.status_unknown_bg, "未知")
                 }
