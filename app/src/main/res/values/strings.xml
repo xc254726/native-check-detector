@@ -7,9 +7,9 @@
     <string name="home_idle_caption">点击下方按钮，检查 Root、模拟器与系统状态</string>
     <string name="home_scanning">正在检测…</string>
     <string name="home_scanning_caption">正在检查 Root / 环境 / 系统特征</string>
-    <string name="home_good">环境正常</string>
-    <string name="home_warn">需要关注</string>
-    <string name="home_bad">检测到异常</string>
+    <string name="home_good">完美</string>
+    <string name="home_warn">可疑</string>
+    <string name="home_bad">危险</string>
 
     <!-- 按钮 -->
     <string name="scan">开始检测</string>
@@ -17,5 +17,5 @@
     <string name="rescan">重新检测</string>
 
     <!-- 汇总 -->
-    <string name="summary_format">共检测 %1$d 项 · 异常 %2$d · 关注 %3$d</string>
+    <string name="summary_format">共检测 %1$d 项 · 危险 %2$d · 可疑 %3$d</string>
 </resources>

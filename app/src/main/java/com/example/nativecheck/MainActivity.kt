@@ -137,8 +137,8 @@ class MainActivity : AppCompatActivity() {
             val results = local + remote
             val fails = results.count { it.status == Status.FAIL }
             val warns = results.count { it.status == Status.WARN }
-            val verdict = if (fails > 0) "异常" else if (warns > 0) "关注" else "正常"
-            val note = "共 ${results.size} 项 · 异常 $fails · 关注 $warns"
+            val verdict = if (fails > 0) "危险" else if (warns > 0) "可疑" else "完美"
+            val note = "共 ${results.size} 项 · 危险 $fails · 可疑 $warns"
             // 网络上报必须在后台线程执行，否则会被 Android 阻止
             GateClient.reportHistory(
                 DeviceId.get(this), DeviceId.model(), verdict, note,
@@ -284,9 +284,9 @@ class MainActivity : AppCompatActivity() {
                 val title = view.findViewById<TextView>(R.id.row_title)
                 val evidence = view.findViewById<TextView>(R.id.row_evidence)
                 val (res, bgRes, label) = when (f.status) {
-                    Status.PASS -> Triple(R.color.status_pass, R.color.status_pass_bg, "通过")
-                    Status.WARN -> Triple(R.color.status_warn, R.color.status_warn_bg, "关注")
-                    Status.FAIL -> Triple(R.color.status_fail, R.color.status_fail_bg, "异常")
+                    Status.PASS -> Triple(R.color.status_pass, R.color.status_pass_bg, "完美")
+                    Status.WARN -> Triple(R.color.status_warn, R.color.status_warn_bg, "可疑")
+                    Status.FAIL -> Triple(R.color.status_fail, R.color.status_fail_bg, "危险")
                     Status.UNKNOWN -> Triple(R.color.status_unknown, R.color.status_unknown_bg, "未知")
                 }
                 badge.text = label
