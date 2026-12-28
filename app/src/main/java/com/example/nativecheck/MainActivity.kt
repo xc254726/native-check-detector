@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.nativecheck.device.DeviceId
 import com.example.nativecheck.device.GateClient
-import com.example.nativecheck.monitor.MonitorEngine
 
 /**
  * 黑金主界面（与导航站一致）：
@@ -103,25 +102,6 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { runScan() }
         }
         root.addView(scanButton,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { bottomMargin = dp(10) }
-        )
-
-        // 监听检测入口
-        val monitorButton = TextView(this).apply {
-            text = "监听检测"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.primary))
-            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_card)
-            setPadding(0, dp(13), 0, dp(13))
-            isClickable = true
-            setOnClickListener {
-                startActivity(android.content.Intent(this@MainActivity, MonitorActivity::class.java))
-            }
-        }
-        root.addView(monitorButton,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = dp(18) }
         )

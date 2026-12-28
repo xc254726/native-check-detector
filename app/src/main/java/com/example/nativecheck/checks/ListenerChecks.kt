@@ -6,145 +6,143 @@ import com.example.nativecheck.Finding
 import java.io.File
 
 /**
- * 自动运行脚本检测（「监听」分类）：
- * 检测设备上是否存在开机自启、定时执行、自动注入的脚本或服务。
- * 常见来源：/data/adb/service.d、/data/adb/post-fs-data.d、init.d、cron、/data/local/tmp 脚本等。
+ * 运行过的脚本检测（「监听」分类）：
+ * 不是检测「正在运行」的脚本，而是检测「曾经运行过」的脚本留下的痕迹。
+ *
+ * 证据来源：
+ * - 脚本执行后留下的日志文件（/data/local/tmp、/data/adb 下的日志）
+ * - 脚本执行标记 / 时间戳文件
+ * - 历史记录（/data/local/tmp 下的 .history、执行记录）
+ * - 脚本目录中脚本的修改时间（近期被修改说明执行过）
  */
-object AutoRunHelper {
+object ScriptTraceHelper {
     fun exists(path: String): Boolean = runCatching { File(path).exists() }.getOrDefault(false)
 
-    fun list(dir: String): List<String> {
+    fun listFiles(dir: String): List<File> {
         return runCatching {
             val f = File(dir)
-            if (!f.isDirectory) emptyList()
-            else f.list()?.map { File(f, it).absolutePath } ?: emptyList()
+            if (!f.isDirectory) emptyList() else (f.listFiles()?.toList() ?: emptyList())
         }.getOrDefault(emptyList())
     }
 
-    fun isScript(name: String): Boolean {
+    fun isLogFile(name: String): Boolean {
         val n = name.lowercase()
-        return n.endsWith(".sh") || n.endsWith(".rc") || n.endsWith(".py") ||
-            n.endsWith(".lua") || n.endsWith(".js") || n.endsWith(".bin") ||
-            n == "service.sh" || n == "post-fs-data.sh"
+        return n.endsWith(".log") || n.endsWith(".txt") || n.contains("log") ||
+            n.contains("history") || n.contains("trace") || n.contains("record")
+    }
+
+    /** 近期被修改（执行过）的脚本文件，默认 7 天内。 */
+    fun recentlyModifiedScripts(withinMs: Long = 7L * 24 * 3600 * 1000): List<String> {
+        val now = System.currentTimeMillis()
+        val out = ArrayList<String>()
+        val dirs = listOf(
+            "/data/adb/service.d", "/data/adb/post-fs-data.d",
+            "/data/local/tmp", "/data/adb/modules",
+            "/system/etc/init.d", "/data/adb/init.d",
+        )
+        for (d in dirs) {
+            for (f in listFiles(d)) {
+                val name = f.name.lowercase()
+                if (name.endsWith(".sh") || name.endsWith(".py") || name.endsWith(".lua") ||
+                    name.endsWith(".js") || name == "service.sh" || name == "post-fs-data.sh"
+                ) {
+                    if (now - f.lastModified() <= withinMs) out.add(f.absolutePath)
+                }
+            }
+        }
+        return out
     }
 }
 
-/** 开机 / 启动阶段自动执行的脚本（Magisk / KernelSU / APatch 的 service.d、post-fs-data.d）。 */
-class BootScriptCheck : Check {
-    override val id = "autorun.boot_script"
-    override val title = "开机自动脚本"
+/** 脚本执行日志 / 记录文件。 */
+class ScriptLogCheck : Check {
+    override val id = "script.trace_log"
+    override val title = "脚本执行日志"
     override val category = "监听"
 
     private val dirs = listOf(
-        "/data/adb/service.d",
-        "/data/adb/post-fs-data.d",
+        "/data/local/tmp",
+        "/data/adb",
         "/data/adb/modules",
-        "/data/adb/ksu/service.d",
-        "/data/adb/ap/service.d",
+        "/sdcard/Download",
     )
 
     override fun run(context: Context): Finding {
         val hits = ArrayList<String>()
         for (d in dirs) {
-            for (f in AutoRunHelper.list(d)) {
-                val name = File(f).name
-                if (AutoRunHelper.isScript(name)) hits.add(f)
+            for (f in ScriptTraceHelper.listFiles(d)) {
+                if (ScriptTraceHelper.isLogFile(f.name)) hits.add(f.absolutePath)
             }
         }
         return if (hits.isEmpty()) {
-            Finding.pass(id, title, category, "no boot script")
+            Finding.pass(id, title, category, "no script log")
         } else {
-            Finding.warn(id, title, category, "scripts: ${hits.take(10).joinToString()}")
+            Finding.warn(id, title, category, "logs: ${hits.take(10).joinToString()}")
         }
     }
 }
 
-/** 系统 init.d 目录中的启动脚本（部分 ROM / 模块会写入）。 */
-class InitScriptCheck : Check {
-    override val id = "autorun.init_d"
-    override val title = "init.d 启动脚本"
+/** 近期被修改的脚本（说明执行过 / 刚被写入）。 */
+class ScriptModifiedCheck : Check {
+    override val id = "script.trace_modified"
+    override val title = "近期执行的脚本"
     override val category = "监听"
 
-    private val dirs = listOf(
-        "/system/etc/init.d",
-        "/vendor/etc/init.d",
-        "/etc/init.d",
-        "/data/adb/init.d",
+    override fun run(context: Context): Finding {
+        val hits = ScriptTraceHelper.recentlyModifiedScripts()
+        return if (hits.isEmpty()) {
+            Finding.pass(id, title, category, "no recently modified script")
+        } else {
+            Finding.warn(id, title, category, "modified: ${hits.take(10).joinToString()}")
+        }
+    }
+}
+
+/** 脚本执行标记 / 时间戳文件。 */
+class ScriptMarkerCheck : Check {
+    override val id = "script.trace_marker"
+    override val title = "脚本执行标记"
+    override val category = "监听"
+
+    private val markers = listOf(
+        "/data/local/tmp/.executed",
+        "/data/local/tmp/executed",
+        "/data/adb/.executed",
+        "/data/local/tmp/script_done",
+        "/data/local/tmp/last_run",
+        "/data/local/tmp/run.sh.done",
     )
 
     override fun run(context: Context): Finding {
-        val hits = dirs.flatMap { AutoRunHelper.list(it) }
+        val hits = markers.filter { ScriptTraceHelper.exists(it) }
         return if (hits.isEmpty()) {
-            Finding.pass(id, title, category, "no init.d script")
+            Finding.pass(id, title, category, "no marker")
         } else {
-            Finding.warn(id, title, category, "scripts: ${hits.take(10).joinToString()}")
+            Finding.warn(id, title, category, "markers: ${hits.joinToString()}")
         }
     }
 }
 
-/** /data/local/tmp 中的可执行脚本（自动运行工具的常见落点）。 */
-class TmpScriptCheck : Check {
-    override val id = "autorun.tmp_script"
-    override val title = "临时目录脚本"
-    override val category = "监听"
-
-    private val dir = "/data/local/tmp"
-
-    override fun run(context: Context): Finding {
-        val files = AutoRunHelper.list(dir)
-        val hits = files.filter { AutoRunHelper.isScript(File(it).name) }
-        return if (hits.isEmpty()) {
-            Finding.pass(id, title, category, "no script in $dir")
-        } else {
-            Finding.warn(id, title, category, "scripts: ${hits.take(10).joinToString()}")
-        }
-    }
-}
-
-/** 定时任务 / cron 相关脚本。 */
-class CronScriptCheck : Check {
-    override val id = "autorun.cron"
-    override val title = "定时任务"
+/** 脚本执行记录（history / 审计 / logcat 落盘文件）。 */
+class ScriptHistoryCheck : Check {
+    override val id = "script.trace_history"
+    override val title = "脚本执行记录"
     override val category = "监听"
 
     private val paths = listOf(
-        "/data/adb/cron",
-        "/data/adb/crontab",
-        "/data/cron",
-        "/system/bin/crontab",
-        "/data/local/tmp/cron",
+        "/data/local/tmp/history",
+        "/data/local/tmp/.history",
+        "/data/adb/history",
+        "/data/local/tmp/script_history",
+        "/data/local/tmp/exec.log",
     )
 
     override fun run(context: Context): Finding {
-        val hits = paths.filter { AutoRunHelper.exists(it) }
+        val hits = paths.filter { ScriptTraceHelper.exists(it) }
         return if (hits.isEmpty()) {
-            Finding.pass(id, title, category, "no cron task")
+            Finding.pass(id, title, category, "no history")
         } else {
-            Finding.warn(id, title, category, "found: ${hits.joinToString()}")
-        }
-    }
-}
-
-/** 自动运行的 hook / 注入脚本（LSPosed、Zygisk 模块的脚本部分）。 */
-class HookScriptCheck : Check {
-    override val id = "autorun.hook_script"
-    override val title = "Hook 自动脚本"
-    override val category = "监听"
-
-    private val paths = listOf(
-        "/data/adb/modules",
-        "/data/adb/lspd",
-        "/data/adb/zygisk",
-        "/data/local/tmp/hook.sh",
-        "/data/local/tmp/auto.sh",
-    )
-
-    override fun run(context: Context): Finding {
-        val hits = paths.filter { AutoRunHelper.exists(it) }
-        return if (hits.isEmpty()) {
-            Finding.pass(id, title, category, "no hook script")
-        } else {
-            Finding.warn(id, title, category, "found: ${hits.joinToString()}")
+            Finding.warn(id, title, category, "history: ${hits.joinToString()}")
         }
     }
 }
