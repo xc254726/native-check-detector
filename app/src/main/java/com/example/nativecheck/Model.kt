@@ -12,11 +12,11 @@ import com.example.nativecheck.checks.RootManagerCheck
 import com.example.nativecheck.checks.SelinuxCheck
 import com.example.nativecheck.checks.SuBinaryCheck
 import com.example.nativecheck.checks.SuspiciousDirsCheck
-import com.example.nativecheck.checks.AccessibilityListenerCheck
-import com.example.nativecheck.checks.NotificationListenerCheck
-import com.example.nativecheck.checks.DeviceAdminCheck
-import com.example.nativecheck.checks.OverlayPermissionCheck
-import com.example.nativecheck.checks.VpnListenerCheck
+import com.example.nativecheck.checks.BootScriptCheck
+import com.example.nativecheck.checks.InitScriptCheck
+import com.example.nativecheck.checks.TmpScriptCheck
+import com.example.nativecheck.checks.CronScriptCheck
+import com.example.nativecheck.checks.HookScriptCheck
 
 /** 单个检测项的判定结果。 */
 enum class Status { PASS, WARN, FAIL, UNKNOWN }
@@ -82,11 +82,11 @@ object CheckRegistry {
         RiskAppCheck(),
         EmulatorPropsCheck(),
         SuspiciousDirsCheck(),
-        AccessibilityListenerCheck(),
-        NotificationListenerCheck(),
-        DeviceAdminCheck(),
-        OverlayPermissionCheck(),
-        VpnListenerCheck(),
+        BootScriptCheck(),
+        InitScriptCheck(),
+        TmpScriptCheck(),
+        CronScriptCheck(),
+        HookScriptCheck(),
     )
 }
 

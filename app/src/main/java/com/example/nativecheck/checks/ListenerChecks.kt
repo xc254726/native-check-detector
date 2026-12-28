@@ -1,182 +1,150 @@
 package com.example.nativecheck.checks
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.provider.Settings
 import com.example.nativecheck.Check
 import com.example.nativecheck.Finding
+import java.io.File
 
 /**
- * 监听类检测：检查系统中启用了哪些「监听 / 控制」能力。
- * 这些能力本身是系统正常功能，但被恶意软件滥用时会形成监听、录屏、远程控制。
+ * 自动运行脚本检测（「监听」分类）：
+ * 检测设备上是否存在开机自启、定时执行、自动注入的脚本或服务。
+ * 常见来源：/data/adb/service.d、/data/adb/post-fs-data.d、init.d、cron、/data/local/tmp 脚本等。
  */
-object ListenerHelper {
-    /** 已启用的无障碍服务（AccessibilityService）数量与包名。 */
-    fun accessibilityServices(context: Context): List<String> {
-        return try {
-            val enabled = Settings.Secure.getString(
-                context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-            ) ?: return emptyList()
-            enabled.split(':').map { it.trim() }.filter { it.isNotEmpty() }.map {
-                it.substringBefore("/")
-            }.distinct()
-        } catch (_: Throwable) {
-            emptyList()
-        }
+object AutoRunHelper {
+    fun exists(path: String): Boolean = runCatching { File(path).exists() }.getOrDefault(false)
+
+    fun list(dir: String): List<String> {
+        return runCatching {
+            val f = File(dir)
+            if (!f.isDirectory) emptyList()
+            else f.list()?.map { File(f, it).absolutePath } ?: emptyList()
+        }.getOrDefault(emptyList())
     }
 
-    /** 已启用的通知监听服务。 */
-    fun notificationListeners(context: Context): List<String> {
-        return try {
-            val enabled = Settings.Secure.getString(
-                context.contentResolver, "enabled_notification_listeners"
-            ) ?: return emptyList()
-            enabled.split(':').map { it.trim() }.filter { it.isNotEmpty() }.map {
-                it.substringBefore("/")
-            }.distinct()
-        } catch (_: Throwable) {
-            emptyList()
-        }
+    fun isScript(name: String): Boolean {
+        val n = name.lowercase()
+        return n.endsWith(".sh") || n.endsWith(".rc") || n.endsWith(".py") ||
+            n.endsWith(".lua") || n.endsWith(".js") || n.endsWith(".bin") ||
+            n == "service.sh" || n == "post-fs-data.sh"
     }
+}
 
-    /** 正在运行 / 已启用的设备管理员。 */
-    fun deviceAdmins(context: Context): List<String> {
-        return try {
-            val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE)
-                as? android.app.admin.DevicePolicyManager ?: return emptyList()
-            dpm.activeAdmins?.mapNotNull { it.packageName }?.distinct() ?: emptyList()
-        } catch (_: Throwable) {
-            emptyList()
-        }
-    }
+/** 开机 / 启动阶段自动执行的脚本（Magisk / KernelSU / APatch 的 service.d、post-fs-data.d）。 */
+class BootScriptCheck : Check {
+    override val id = "autorun.boot_script"
+    override val title = "开机自动脚本"
+    override val category = "监听"
 
-    /** 具有 SYSTEM_ALERT_WINDOW（悬浮窗）权限的应用。 */
-    fun overlayApps(context: Context): List<String> {
-        return try {
-            val ops = context.getSystemService(Context.APP_OPS_SERVICE)
-                as? android.app.AppOpsManager ?: return emptyList()
-            val pm = context.packageManager
-            val out = ArrayList<String>()
-            @Suppress("DEPRECATION")
-            val installed = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-            for (app in installed) {
-                val uid = app.uid
-                val mode = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    @Suppress("DEPRECATION")
-                    ops.unsafeCheckOpNoThrow(
-                        "android:system_alert_window", uid, app.packageName
-                    )
-                } else {
-                    @Suppress("DEPRECATION")
-                    ops.checkOpNoThrow(
-                        "android:system_alert_window", uid, app.packageName
-                    )
-                }
-                if (mode == android.app.AppOpsManager.MODE_ALLOWED) out.add(app.packageName)
+    private val dirs = listOf(
+        "/data/adb/service.d",
+        "/data/adb/post-fs-data.d",
+        "/data/adb/modules",
+        "/data/adb/ksu/service.d",
+        "/data/adb/ap/service.d",
+    )
+
+    override fun run(context: Context): Finding {
+        val hits = ArrayList<String>()
+        for (d in dirs) {
+            for (f in AutoRunHelper.list(d)) {
+                val name = File(f).name
+                if (AutoRunHelper.isScript(name)) hits.add(f)
             }
-            out.distinct()
-        } catch (_: Throwable) {
-            emptyList()
         }
-    }
-
-    /** 正在使用 VPN 的包名（通过 ConnectivityManager 获取）。 */
-    fun vpnPackages(context: Context): List<String> {
-        return try {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE)
-                as? android.net.ConnectivityManager ?: return emptyList()
-            val networks = cm.allNetworks
-            val out = ArrayList<String>()
-            for (n in networks) {
-                val caps = cm.getNetworkCapabilities(n) ?: continue
-                if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
-                    val lp = cm.getLinkProperties(n)
-                    lp?.interfaceName?.let { out.add(it) }
-                }
-            }
-            out.distinct()
-        } catch (_: Throwable) {
-            emptyList()
+        return if (hits.isEmpty()) {
+            Finding.pass(id, title, category, "no boot script")
+        } else {
+            Finding.warn(id, title, category, "scripts: ${hits.take(10).joinToString()}")
         }
     }
 }
 
-/** 无障碍服务监听：被恶意软件利用可读取屏幕、自动点击。 */
-class AccessibilityListenerCheck : Check {
-    override val id = "listener.accessibility"
-    override val title = "无障碍服务监听"
+/** 系统 init.d 目录中的启动脚本（部分 ROM / 模块会写入）。 */
+class InitScriptCheck : Check {
+    override val id = "autorun.init_d"
+    override val title = "init.d 启动脚本"
     override val category = "监听"
 
+    private val dirs = listOf(
+        "/system/etc/init.d",
+        "/vendor/etc/init.d",
+        "/etc/init.d",
+        "/data/adb/init.d",
+    )
+
     override fun run(context: Context): Finding {
-        val pkgs = ListenerHelper.accessibilityServices(context)
-        return if (pkgs.isEmpty()) {
-            Finding.pass(id, title, category, "no enabled accessibility service")
+        val hits = dirs.flatMap { AutoRunHelper.list(it) }
+        return if (hits.isEmpty()) {
+            Finding.pass(id, title, category, "no init.d script")
         } else {
-            Finding.warn(id, title, category, "enabled: ${pkgs.joinToString()}")
+            Finding.warn(id, title, category, "scripts: ${hits.take(10).joinToString()}")
         }
     }
 }
 
-/** 通知监听：可读取所有通知内容。 */
-class NotificationListenerCheck : Check {
-    override val id = "listener.notification"
-    override val title = "通知监听"
+/** /data/local/tmp 中的可执行脚本（自动运行工具的常见落点）。 */
+class TmpScriptCheck : Check {
+    override val id = "autorun.tmp_script"
+    override val title = "临时目录脚本"
     override val category = "监听"
 
+    private val dir = "/data/local/tmp"
+
     override fun run(context: Context): Finding {
-        val pkgs = ListenerHelper.notificationListeners(context)
-        return if (pkgs.isEmpty()) {
-            Finding.pass(id, title, category, "no notification listener")
+        val files = AutoRunHelper.list(dir)
+        val hits = files.filter { AutoRunHelper.isScript(File(it).name) }
+        return if (hits.isEmpty()) {
+            Finding.pass(id, title, category, "no script in $dir")
         } else {
-            Finding.warn(id, title, category, "enabled: ${pkgs.joinToString()}")
+            Finding.warn(id, title, category, "scripts: ${hits.take(10).joinToString()}")
         }
     }
 }
 
-/** 设备管理员：可锁屏、清数据、远程管理。 */
-class DeviceAdminCheck : Check {
-    override val id = "listener.device_admin"
-    override val title = "设备管理员"
+/** 定时任务 / cron 相关脚本。 */
+class CronScriptCheck : Check {
+    override val id = "autorun.cron"
+    override val title = "定时任务"
     override val category = "监听"
 
+    private val paths = listOf(
+        "/data/adb/cron",
+        "/data/adb/crontab",
+        "/data/cron",
+        "/system/bin/crontab",
+        "/data/local/tmp/cron",
+    )
+
     override fun run(context: Context): Finding {
-        val pkgs = ListenerHelper.deviceAdmins(context)
-        return if (pkgs.isEmpty()) {
-            Finding.pass(id, title, category, "no active device admin")
+        val hits = paths.filter { AutoRunHelper.exists(it) }
+        return if (hits.isEmpty()) {
+            Finding.pass(id, title, category, "no cron task")
         } else {
-            Finding.warn(id, title, category, "active: ${pkgs.joinToString()}")
+            Finding.warn(id, title, category, "found: ${hits.joinToString()}")
         }
     }
 }
 
-/** 悬浮窗权限：可覆盖在其他应用上绘制界面（钓鱼、点击劫持）。 */
-class OverlayPermissionCheck : Check {
-    override val id = "listener.overlay"
-    override val title = "悬浮窗权限"
+/** 自动运行的 hook / 注入脚本（LSPosed、Zygisk 模块的脚本部分）。 */
+class HookScriptCheck : Check {
+    override val id = "autorun.hook_script"
+    override val title = "Hook 自动脚本"
     override val category = "监听"
 
-    override fun run(context: Context): Finding {
-        val pkgs = ListenerHelper.overlayApps(context)
-        return if (pkgs.isEmpty()) {
-            Finding.pass(id, title, category, "no overlay permission")
-        } else {
-            Finding.warn(id, title, category, "allowed: ${pkgs.joinToString()}")
-        }
-    }
-}
-
-/** VPN 监听：可转发或篡改全部网络流量。 */
-class VpnListenerCheck : Check {
-    override val id = "listener.vpn"
-    override val title = "VPN 通道"
-    override val category = "监听"
+    private val paths = listOf(
+        "/data/adb/modules",
+        "/data/adb/lspd",
+        "/data/adb/zygisk",
+        "/data/local/tmp/hook.sh",
+        "/data/local/tmp/auto.sh",
+    )
 
     override fun run(context: Context): Finding {
-        val ifaces = ListenerHelper.vpnPackages(context)
-        return if (ifaces.isEmpty()) {
-            Finding.pass(id, title, category, "no active vpn")
+        val hits = paths.filter { AutoRunHelper.exists(it) }
+        return if (hits.isEmpty()) {
+            Finding.pass(id, title, category, "no hook script")
         } else {
-            Finding.warn(id, title, category, "vpn interfaces: ${ifaces.joinToString()}")
+            Finding.warn(id, title, category, "found: ${hits.joinToString()}")
         }
     }
 }
