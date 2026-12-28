@@ -16,6 +16,8 @@ import com.example.nativecheck.checks.ScriptLogCheck
 import com.example.nativecheck.checks.ScriptModifiedCheck
 import com.example.nativecheck.checks.ScriptMarkerCheck
 import com.example.nativecheck.checks.ScriptHistoryCheck
+import com.example.nativecheck.checks.ShizukuPermissionCheck
+import com.example.nativecheck.checks.ShizukuDeepCheck
 
 /** 单个检测项的判定结果。 */
 enum class Status { PASS, WARN, FAIL, UNKNOWN }
@@ -85,6 +87,8 @@ object CheckRegistry {
         ScriptModifiedCheck(),
         ScriptMarkerCheck(),
         ScriptHistoryCheck(),
+        ShizukuPermissionCheck(),
+        ShizukuDeepCheck(),
     )
 }
 
